@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>AI Shop</title>
+
+  <style>
+    body {
+      font-family: Arial;
+      background: #f5f7fa;
+      padding: 20px;
+    }
+
+    h1 {
+      text-align: center;
+    }
+
+    .container {
+      display: flex;
+      gap: 20px;
+    }
+
+    .section {
+      flex: 1;
+    }
+
+    .card {
+      background: white;
+      padding: 15px;
+      margin: 10px 0;
+      border-radius: 10px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+
+    button {
+      background: #007bff;
+      color: white;
+      border: none;
+      padding: 8px 12px;
+      margin-top: 10px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #0056b3;
+    }
+
+    #chatbox {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      width: 250px;
+      background: white;
+      border-radius: 10px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+      padding: 10px;
+    }
+
+    #messages {
+      height: 150px;
+      overflow-y: auto;
+      font-size: 14px;
+    }
+
+    input {
+      width: 100%;
+      padding: 5px;
+      margin-top: 5px;
+    }
+  </style>
+</head>
+
+<body>
+
+<h1>🛒 AI Shop</h1>
+
+<div class="container">
+
+  <!-- PRODUCTS -->
+  <div class="section">
+    <h2>Products</h2>
+    <div id="products"></div>
+  </div>
+
+  <!-- RECOMMENDATIONS -->
+  <div class="section">
+    <h2>🎯 Personalized for You</h2>
+    <div id="recommended"></div>
+  </div>
+
+</div>
+
+<!-- CHATBOT -->
+<div id="chatbox">
+  <h4>🤖 AI Assistant</h4>
+  <div id="messages"></div>
+  <input id="input" placeholder="What are you looking for?" />
+</div>
+
+<script>
+
+// LOAD PRODUCTS
+async function loadProducts() {
+  const res = await fetch("http://localhost:5000/products");
+  const data = await res.json();
+
+  const div = document.getElementById("products");
+  div.innerHTML = "";
+
+  data.forEach(p => {
+    const card = document.createElement("div");
+    card.className = "card";
+
+    card.innerHTML = `
+      <h3>${p.name}</h3>
+      <p>Category: ${p.category}</p>
+      <p>₹${p.price}</p>
+      <button onclick="trackClick('${p._id}')">View</button>
+    `;
+
+    div.appendChild(card);
+  });
+}
+
+// TRACK CLICK
+async function trackClick(productId) {
+  await fetch("http://localhost:5000/track", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      userId: "user1",
+      productId: productId
+    })
+  });
+
+  loadRecommendations();
+}
+
+// LOAD RECOMMENDATIONS
+async function loadRecommendations() {
+  const res = await fetch("http://localhost:5000/recommend/user1");
+  const data = await res.json();
+
+  const div = document.getElementById("recommended");
+  div.innerHTML = "";
+
+  data.forEach(p => {
+    const card = document.createElement("div");
+    card.className = "card";
+    card.innerHTML = `<h3>${p.name}</h3>`;
+    div.appendChild(card);
+  });
+}
+
+// CHATBOT (BASIC)
+const input = document.getElementById("input");
+const messages = document.getElementById("messages");
+
+input.addEventListener("keypress", async function(e) {
+  if (e.key === "Enter") {
+    const text = input.value;
+
+    const userMsg = document.createElement("div");
+    userMsg.innerText = "You: " + text;
+    messages.appendChild(userMsg);
+
+    const res = await fetch("http://localhost:5000/chat", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ message: text })
+    });
+
+    const data = await res.json();
+
+    const botMsg = document.createElement("div");
+    botMsg.innerText = "AI: " + data.reply;
+    messages.appendChild(botMsg);
+
+    input.value = "";
+  }
+});
+
+// INIT
+loadProducts();
+
+</script>
+
+</body>
+</html>
